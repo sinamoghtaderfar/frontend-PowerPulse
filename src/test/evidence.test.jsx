@@ -37,6 +37,20 @@ describe("benchmark, evidence and history (API 1.3)", () => {
     ).toBeInTheDocument();
   });
 
+  it("does not call a fallback recommendation better than an unavailable benchmark", async () => {
+    const body = backendResponse(10, { unavailable: ["persistence"], recommended: "xgboost" });
+    vi.stubGlobal("fetch", createBackendFetch({ forecast: () => jsonResponse(body) }));
+    renderApp("/");
+    expect(
+      await screen.findByText(
+        /Persistence benchmark is unavailable, so the API recommends XGBoost, the available model with the lowest backtest error \(on average 1 % higher than the benchmark/,
+        undefined,
+        { timeout: 5000 }
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/XGBoost had the lowest backtest error/)).not.toBeInTheDocument();
+  });
+
   it("charts observed history before the forecasts and fetches it only once", async () => {
     const user = userEvent.setup();
     const fetchMock = createBackendFetch();

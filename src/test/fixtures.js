@@ -57,7 +57,7 @@ export function backendResponse(years = 10, { unavailable = [], warnings = [], r
     forecasts[model] = rows;
     summaries[model] = rows.length ? summaryFor(rows, name) : null;
   }
-  const { _comment, ...meta } = metadataV13;
+  const { _comment, ...meta } = structuredClone(metadataV13);
   return {
     forecasts,
     summaries,

@@ -20,6 +20,13 @@ export default function EvidenceSummary({ metadata, models }) {
     lead =
       `No model beat the ${benchmarkName} benchmark — repeating the last observed value — by more than the ` +
       "API's 2 % margin in backtests, so the benchmark is the recommended forecast.";
+  } else if (!models.includes(benchmarkModel)) {
+    // The API then recommends the best *available* model, which may still be worse than the benchmark.
+    const diff = describeRelativeError(recommended?.meanRelativeMae);
+    lead =
+      `The ${benchmarkName} benchmark is unavailable, so the API recommends ` +
+      `${getModelDisplayName(recommendedModel)}, the available model with the lowest backtest error` +
+      (diff ? ` (on average ${diff} than the benchmark over horizons 1–10).` : ".");
   } else {
     const diff = describeRelativeError(recommended?.meanRelativeMae);
     lead =

@@ -26,7 +26,7 @@ import { lastObservedYear, modelRoles } from "../utils/forecastTransforms";
 import { useForecast } from "../context/ForecastContext";
 import { usePageTitle } from "../hooks/usePageTitle";
 
-function roleSentence(metadata, model) {
+function roleSentence(metadata, model, benchmarkAvailable) {
   const roles = modelRoles(metadata, model);
   const benchmark = metadata.benchmarkModel ? getModelDisplayName(metadata.benchmarkModel) : null;
   const diff = describeRelativeError(metadata.evidence[model]?.meanRelativeMae);
@@ -35,7 +35,8 @@ function roleSentence(metadata, model) {
   }
   if (roles.benchmark) return "The API's benchmark: the reference every other model is compared with.";
   if (roles.recommended) {
-    return `Recommended by the API: lowest backtest error${diff && benchmark ? `, on average ${diff} than ${benchmark} (1–10 years ahead)` : ""}.`;
+    const scope = benchmarkAvailable ? "lowest backtest error" : `lowest backtest error of the available models (${benchmark ?? "the benchmark"} is unavailable)`;
+    return `Recommended by the API: ${scope}${diff && benchmark ? `, on average ${diff} than ${benchmark} (1–10 years ahead)` : ""}.`;
   }
   return diff && benchmark ? `In backtests: on average ${diff} error than the ${benchmark} benchmark (1–10 years ahead).` : null;
 }
@@ -61,7 +62,7 @@ function ModelContent({ view, model }) {
   const last = rows.at(-1);
   const info = metadata.intervals[model];
   const roles = modelRoles(metadata, model);
-  const sentence = roleSentence(metadata, model);
+  const sentence = roleSentence(metadata, model, (forecasts[metadata.benchmarkModel]?.length ?? 0) > 0);
   const usesExogenous = metadata.assumptions?.modelsUsingExogenous.includes(model);
 
   return (
