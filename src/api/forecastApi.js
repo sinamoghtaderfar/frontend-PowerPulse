@@ -1,5 +1,5 @@
 import { ApiError, requestJson } from "./client";
-import { normalizeForecastResponse, normalizeHealth } from "../utils/forecastTransforms";
+import { normalizeForecastResponse, normalizeHealth, normalizeHistory } from "../utils/forecastTransforms";
 
 export { ApiError, API_BASE_URL, isAbortError, REQUEST_TIMEOUT_MS } from "./client";
 
@@ -19,14 +19,29 @@ const invalidResponse = (cause) =>
   new ApiError("Received an invalid response from the forecast service.", { cause });
 
 /**
- * GET /forecast/all — forecasts, growth summaries and interval metadata of
- * all models (Prophet, Random Forest, XGBoost). See `normalizeForecastResponse`.
+ * GET /forecast/all — forecasts, growth summaries and metadata (intervals,
+ * backtest evidence, benchmark/recommended model, horizon guidance,
+ * assumptions, warnings) of all models: Prophet, Random Forest, XGBoost and
+ * the Persistence benchmark. See `normalizeForecastResponse`.
  */
 export async function getAllForecasts(yearsAhead = DEFAULT_YEARS_AHEAD, options = {}) {
   const years = validateYearsAhead(yearsAhead);
   const body = await requestJson(`/forecast/all?years_ahead=${years}`, options);
   try {
     return normalizeForecastResponse(body);
+  } catch (error) {
+    throw invalidResponse(error);
+  }
+}
+
+/**
+ * GET /history (API ≥ 1.3) — observed annual electricity generation (TWh)
+ * from the validated dataset. Independent of the horizon: fetch once.
+ */
+export async function getHistory(options = {}) {
+  const body = await requestJson("/history", options);
+  try {
+    return normalizeHistory(body);
   } catch (error) {
     throw invalidResponse(error);
   }
