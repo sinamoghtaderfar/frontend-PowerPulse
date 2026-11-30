@@ -1,6 +1,6 @@
 import { MODEL_MARKERS, getModelColor } from "../../constants/models";
 
-/** Line marker with a model-specific shape (circle, square, diamond). */
+/** Line marker with a model-specific shape (circle, square, diamond, triangle). */
 export default function MarkerDot({ model, cx, cy, radius = 3.5 }) {
   if (cx == null || cy == null) return null;
   const color = getModelColor(model);
@@ -12,6 +12,10 @@ export default function MarkerDot({ model, cx, cy, radius = 3.5 }) {
   if (shape === "diamond") {
     const r = radius + 1;
     return <polygon points={`${cx},${cy - r} ${cx + r},${cy} ${cx},${cy + r} ${cx - r},${cy}`} {...common} />;
+  }
+  if (shape === "triangle") {
+    const r = radius + 1;
+    return <polygon points={`${cx},${cy - r} ${cx + r},${cy + r * 0.8} ${cx - r},${cy + r * 0.8}`} {...common} />;
   }
   return <circle cx={cx} cy={cy} r={radius} {...common} />;
 }
