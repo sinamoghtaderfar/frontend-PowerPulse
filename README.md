@@ -57,8 +57,14 @@ npx playwright install chromium        # once; or use an installed browser (belo
 npm run test:e2e
 ```
 
-Playwright starts `python run.py` in `../api-Forecast-PowerPulse` and `vite preview` on port 4173,
-then checks that the values rendered match what the API returns. Variables: `E2E_BACKEND_DIR`,
+Playwright starts two instances of `python run.py` in `../api-Forecast-PowerPulse` and `vite preview`
+on port 4173, then checks that the values rendered match what the API returns:
+
+* **healthy** API (port 8000): forecasts, roles, evidence, history, horizon warnings; with
+  `E2E_REQUIRE_ALL_MODELS=1` also that all four models load and no degradation notice is shown;
+* **degraded** API (port 8001): the same backend with `import xgboost` failing (stub in
+  `e2e/fixtures/broken-xgboost`), checking the API's degraded health/readiness and that the app shows
+  the remaining models and marks XGBoost unavailable. Variables: `E2E_BACKEND_DIR`,
 `E2E_PYTHON` (a Python with the backend requirements), `E2E_BROWSER_CHANNEL=msedge|chrome` to use an
 installed browser, `E2E_REQUIRE_ALL_MODELS=1` to fail if a model did not load (set in CI). The
 `End-to-end` workflow runs the same tests against the backend's `main` branch (or a chosen ref via

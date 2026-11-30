@@ -1,9 +1,10 @@
 import { expect, test } from "@playwright/test";
 
 /**
- * Runs against the real API (see playwright.config.js). Expected values are
- * read from the API itself, so the test checks that what the backend returns
- * is what the user sees — not hard-coded numbers.
+ * Runs against the real (healthy) API (see playwright.config.js). Expected
+ * values are read from the API itself, so the test checks that what the
+ * backend returns is what the user sees — not hard-coded numbers.
+ * The degraded scenario is in degraded.spec.js.
  */
 const API_URL = `http://127.0.0.1:${process.env.E2E_API_PORT ?? "8000"}`;
 const NAMES = { prophet: "Prophet", random_forest: "Random Forest", xgboost: "XGBoost", persistence: "Persistence" };
@@ -18,9 +19,13 @@ test.beforeAll(async ({ request }) => {
     request.get(`${API_URL}/forecast/all?years_ahead=10`),
     request.get(`${API_URL}/history`),
   ]);
-  expect(health.ok()).toBe(true);
-  expect(all.ok()).toBe(true);
-  expect(history.ok()).toBe(true);
+  expect(health.ok(), `GET /health returned ${health.status()}`).toBe(true);
+  expect(all.ok(), `GET /forecast/all returned ${all.status()}`).toBe(true);
+  expect(
+    history.ok(),
+    `GET /history returned ${history.status()}: this frontend needs API >= 1.3 ` +
+      "(api-Forecast-PowerPulse branch feat/history-endpoint-and-resilience); is the backend checkout older?"
+  ).toBe(true);
   api = { health: await health.json(), all: await all.json(), history: await history.json() };
   if (process.env.E2E_REQUIRE_ALL_MODELS === "1") {
     expect(api.health.status, "all models must load in CI").toBe("healthy");
@@ -28,6 +33,19 @@ test.beforeAll(async ({ request }) => {
 });
 
 const available = () => Object.keys(NAMES).filter((m) => api.all.forecasts[m]?.length);
+
+test("healthy API: every model loads and renders without degradation notices", async ({ page }) => {
+  test.skip(process.env.E2E_REQUIRE_ALL_MODELS !== "1", "set E2E_REQUIRE_ALL_MODELS=1 where all models can load");
+  expect(api.health).toMatchObject({ status: "healthy", models_loaded: true });
+  expect(api.all.metadata.unavailable_models).toEqual([]);
+  expect(available()).toEqual(Object.keys(NAMES));
+  await page.goto("/");
+  await expect(page.getByRole("status", { name: /API online/ })).toBeVisible();
+  for (const model of Object.keys(NAMES)) {
+    await expect(page.getByText(`${NAMES[model]} · ${api.all.forecasts[model].at(-1).year}`)).toBeVisible();
+  }
+  await expect(page.getByText(/currently unavailable/)).toHaveCount(0);
+});
 
 test("overview renders the API's forecasts, roles and observed history", async ({ page }) => {
   await page.goto("/");
