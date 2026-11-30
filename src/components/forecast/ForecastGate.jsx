@@ -3,9 +3,11 @@ import { useForecast } from "../../context/ForecastContext";
 import { EmptyState, ErrorState, LoadingState } from "../common/StateViews";
 import { getModelDisplayName } from "../../constants/models";
 import { hasAnyForecast } from "../../utils/forecastTransforms";
+import ForecastNotices from "./ForecastNotices";
 
 /**
- * Handles loading / error / empty states for pages that show forecasts.
+ * Handles loading / error / empty states for pages that show forecasts, and
+ * shows unavailable-model, horizon and API warnings above the content.
  * While a new horizon loads, the previous result stays visible (dimmed) and
  * is passed to `children` with `updating: true`.
  */
@@ -37,6 +39,7 @@ export default function ForecastGate({ children }) {
           {unavailable.length === 1 ? "is" : "are"} currently unavailable on the API. The remaining models are shown.
         </Alert>
       )}
+      <ForecastNotices view={view} />
       <Box sx={{ opacity: loading ? 0.6 : 1, transition: "opacity 150ms ease" }}>
         {children(view, { updating: loading })}
       </Box>

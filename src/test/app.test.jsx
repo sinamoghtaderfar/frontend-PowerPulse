@@ -27,7 +27,7 @@ describe("application", () => {
     // 495.5 - 15 * 9 = 360.5
     expect(screen.getByText("360.5")).toBeInTheDocument();
     expect(screen.getByText(/Lowest 360\.5 – highest 534\.4 TWh/)).toBeInTheDocument();
-    expect(screen.getByRole("figure", { name: "Model comparison chart" })).toBeInTheDocument();
+    expect(screen.getByRole("figure", { name: "Observed history and model forecasts" })).toBeInTheDocument();
     expect(await screen.findByRole("status", { name: /API online/ })).toBeInTheDocument();
     expect(forecastCalls(fetchMock)).toEqual(["/forecast/all?years_ahead=10"]);
     expect(document.title).toBe("Overview · PowerPulse");
@@ -112,7 +112,7 @@ describe("application", () => {
     await user.click(screen.getByRole("button", { name: "15 years ahead" }));
     const table = await screen.findByRole("table", { name: "Prophet forecast values by year" });
     await waitFor(() => expect(within(table).getAllByRole("row")).toHaveLength(16));
-    expect(screen.getByText(/available up to 2036/)).toBeInTheDocument();
+    expect(screen.getByText(/available up to 2035/)).toBeInTheDocument();
     const lastRow = within(table).getAllByRole("row").at(-1);
     expect(within(lastRow).getAllByText("—").length).toBeGreaterThan(0);
   });
@@ -123,7 +123,7 @@ describe("application", () => {
     renderApp("/compare");
 
     const summary = await screen.findByRole("table", { name: "Forecast summary by model" });
-    expect(within(summary).getAllByText("2026-2035")).toHaveLength(3);
+    expect(within(summary).getAllByText("2026-2035")).toHaveLength(4);
     const prophetChip = screen.getByRole("button", { name: "Prophet" });
     expect(prophetChip).toHaveAttribute("aria-pressed", "true");
     await user.click(prophetChip);

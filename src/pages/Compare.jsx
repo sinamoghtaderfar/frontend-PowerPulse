@@ -7,9 +7,16 @@ import ForecastGate from "../components/forecast/ForecastGate";
 import ComparisonChart from "../components/charts/ComparisonChart";
 import SeriesLegend from "../components/charts/SeriesLegend";
 import ComparisonTable from "../components/tables/ComparisonTable";
+import EvidenceTable from "../components/tables/EvidenceTable";
 import SummaryTable from "../components/tables/SummaryTable";
 import { FORECAST_UNIT, MODEL_KEYS } from "../constants/models";
-import { availableModels, toComparisonRows } from "../utils/forecastTransforms";
+import {
+  availableModels,
+  lastObservedYear,
+  maxCalibratedHorizon,
+  modelRoles,
+  toComparisonRows,
+} from "../utils/forecastTransforms";
 import { usePageTitle } from "../hooks/usePageTitle";
 
 function CompareContent({ view }) {
@@ -17,6 +24,13 @@ function CompareContent({ view }) {
   const unit = metadata.units.forecast ?? FORECAST_UNIT;
   const models = availableModels(forecasts);
   const rows = useMemo(() => toComparisonRows(forecasts), [forecasts]);
+  const roles = useMemo(
+    () => Object.fromEntries(MODEL_KEYS.map((m) => [m, modelRoles(metadata, m)])),
+    [metadata]
+  );
+  const lastYear = lastObservedYear(metadata, forecasts);
+  const maxH = maxCalibratedHorizon(metadata, models);
+  const exploratoryFrom = lastYear !== null && maxH !== null ? lastYear + maxH + 1 : null;
   const [hidden, setHidden] = useState([]);
   const [showIntervals, setShowIntervals] = useState(false);
 
@@ -33,7 +47,7 @@ function CompareContent({ view }) {
       <Section
         id="compare-chart"
         title="Forecast comparison"
-        description={`Annual electricity generation in ${unit}. Select models to show or hide them.`}
+        description={`Annual electricity generation in ${unit}. Select models to show or hide them. The benchmark is drawn dashed.`}
         actions={
           <FormControlLabel
             control={<Switch checked={showIntervals} onChange={(e) => setShowIntervals(e.target.checked)} />}
@@ -47,14 +61,25 @@ function CompareContent({ view }) {
             visible={visible}
             onToggle={toggle}
             disabled={MODEL_KEYS.filter((m) => !models.includes(m))}
+            roles={roles}
           />
           <ComparisonChart
             rows={rows}
             models={visible}
             bandModels={showIntervals ? visible : []}
             unit={unit}
+            roles={roles}
+            exploratoryFrom={exploratoryFrom}
           />
         </Stack>
+      </Section>
+
+      <Section
+        id="compare-evidence"
+        title="Backtest evidence"
+        description="How large the errors of each model were when it forecast past years, compared with the persistence benchmark."
+      >
+        <EvidenceTable metadata={metadata} models={models} unit={unit} />
       </Section>
 
       <Section
@@ -62,11 +87,11 @@ function CompareContent({ view }) {
         title="Summary"
         description="Growth from the first to the last forecast year, as reported by the API. CAGR = compound annual growth rate."
       >
-        <SummaryTable summaries={summaries} models={models} unit={unit} />
+        <SummaryTable summaries={summaries} models={models} unit={unit} roles={roles} />
       </Section>
 
       <Section id="compare-table" title="Year-by-year comparison" description="Point forecast with prediction interval below.">
-        <ComparisonTable rows={rows} models={models} unit={unit} />
+        <ComparisonTable rows={rows} models={models} unit={unit} roles={roles} exploratoryFrom={exploratoryFrom} />
       </Section>
     </Stack>
   );
@@ -79,7 +104,7 @@ export default function Compare() {
       <PageHeader
         eyebrow="Model comparison"
         title="Compare models"
-        description="Prophet, Random Forest and XGBoost side by side for the selected horizon."
+        description="Prophet, Random Forest, XGBoost and the persistence benchmark side by side for the selected horizon."
         actions={<HorizonControl />}
       />
       <ForecastGate>{(view) => <CompareContent view={view} />}</ForecastGate>
