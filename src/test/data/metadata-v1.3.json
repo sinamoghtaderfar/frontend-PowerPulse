@@ -1,0 +1,572 @@
+{
+  "_comment": "Captured from api-Forecast-PowerPulse 1.3.0 (/forecast/all metadata). XGBoost could not run on the capture machine: its evidence uses the README's published MAE at h=1,3,5,10 (other horizons interpolated) and its coverage is illustrative.",
+  "units": {
+    "target": "electricity_generation",
+    "forecast": "TWh",
+    "uncertainty": "empirical interval targeting 95% coverage from rolling-origin backtest residuals (volatility-scaled conformal, horizons 1-10 only); coverage is not guaranteed (see README)"
+  },
+  "benchmark_model": "persistence",
+  "recommended_model": "persistence",
+  "evidence": {
+    "prophet": {
+      "first_origin": 2000,
+      "mean_relative_mae_h1_10": 1.258,
+      "by_horizon": {
+        "1": {
+          "n": 25,
+          "mae": 20.26,
+          "bias": 7.62,
+          "relative_mae": 1.2516
+        },
+        "2": {
+          "n": 24,
+          "mae": 27.4,
+          "bias": 11.49,
+          "relative_mae": 1.2017
+        },
+        "3": {
+          "n": 23,
+          "mae": 36.52,
+          "bias": 15.76,
+          "relative_mae": 1.0805
+        },
+        "4": {
+          "n": 22,
+          "mae": 45.08,
+          "bias": 18.68,
+          "relative_mae": 1.1387
+        },
+        "5": {
+          "n": 21,
+          "mae": 49.62,
+          "bias": 21.06,
+          "relative_mae": 1.1699
+        },
+        "6": {
+          "n": 20,
+          "mae": 59.54,
+          "bias": 26.36,
+          "relative_mae": 1.2614
+        },
+        "7": {
+          "n": 19,
+          "mae": 63.17,
+          "bias": 28.42,
+          "relative_mae": 1.3442
+        },
+        "8": {
+          "n": 18,
+          "mae": 62.79,
+          "bias": 26.77,
+          "relative_mae": 1.366
+        },
+        "9": {
+          "n": 17,
+          "mae": 62.35,
+          "bias": 25.02,
+          "relative_mae": 1.3656
+        },
+        "10": {
+          "n": 16,
+          "mae": 65.35,
+          "bias": 19.43,
+          "relative_mae": 1.3999
+        }
+      }
+    },
+    "random_forest": {
+      "first_origin": 2000,
+      "mean_relative_mae_h1_10": 1.2029,
+      "by_horizon": {
+        "1": {
+          "n": 25,
+          "mae": 26.3,
+          "bias": 1.69,
+          "relative_mae": 1.6251
+        },
+        "2": {
+          "n": 24,
+          "mae": 34.13,
+          "bias": 3.86,
+          "relative_mae": 1.4965
+        },
+        "3": {
+          "n": 23,
+          "mae": 41.88,
+          "bias": 5.47,
+          "relative_mae": 1.2391
+        },
+        "4": {
+          "n": 22,
+          "mae": 45.19,
+          "bias": 6.48,
+          "relative_mae": 1.1413
+        },
+        "5": {
+          "n": 21,
+          "mae": 46.55,
+          "bias": 6.72,
+          "relative_mae": 1.0975
+        },
+        "6": {
+          "n": 20,
+          "mae": 48.79,
+          "bias": 6.95,
+          "relative_mae": 1.0336
+        },
+        "7": {
+          "n": 19,
+          "mae": 49.51,
+          "bias": 7.48,
+          "relative_mae": 1.0537
+        },
+        "8": {
+          "n": 18,
+          "mae": 49.8,
+          "bias": 7.9,
+          "relative_mae": 1.0835
+        },
+        "9": {
+          "n": 17,
+          "mae": 50.4,
+          "bias": 8.28,
+          "relative_mae": 1.1038
+        },
+        "10": {
+          "n": 16,
+          "mae": 53.92,
+          "bias": 6.46,
+          "relative_mae": 1.155
+        }
+      }
+    },
+    "persistence": {
+      "first_origin": 2000,
+      "mean_relative_mae_h1_10": 1.0,
+      "by_horizon": {
+        "1": {
+          "n": 25,
+          "mae": 16.18,
+          "bias": 2.86,
+          "relative_mae": 1.0
+        },
+        "2": {
+          "n": 24,
+          "mae": 22.8,
+          "bias": 6.56,
+          "relative_mae": 1.0
+        },
+        "3": {
+          "n": 23,
+          "mae": 33.8,
+          "bias": 10.33,
+          "relative_mae": 1.0
+        },
+        "4": {
+          "n": 22,
+          "mae": 39.59,
+          "bias": 12.4,
+          "relative_mae": 1.0
+        },
+        "5": {
+          "n": 21,
+          "mae": 42.42,
+          "bias": 14.45,
+          "relative_mae": 1.0
+        },
+        "6": {
+          "n": 20,
+          "mae": 47.2,
+          "bias": 17.5,
+          "relative_mae": 1.0
+        },
+        "7": {
+          "n": 19,
+          "mae": 46.99,
+          "bias": 20.01,
+          "relative_mae": 1.0
+        },
+        "8": {
+          "n": 18,
+          "mae": 45.97,
+          "bias": 21.06,
+          "relative_mae": 1.0
+        },
+        "9": {
+          "n": 17,
+          "mae": 45.66,
+          "bias": 21.58,
+          "relative_mae": 1.0
+        },
+        "10": {
+          "n": 16,
+          "mae": 46.68,
+          "bias": 19.58,
+          "relative_mae": 1.0
+        }
+      }
+    },
+    "xgboost": {
+      "first_origin": 2000,
+      "by_horizon": {
+        "1": {
+          "n": 25,
+          "mae": 18.5,
+          "bias": 1.5,
+          "relative_mae": 1.1434
+        },
+        "2": {
+          "n": 24,
+          "mae": 26.45,
+          "bias": 3.0,
+          "relative_mae": 1.1601
+        },
+        "3": {
+          "n": 23,
+          "mae": 34.4,
+          "bias": 4.5,
+          "relative_mae": 1.0178
+        },
+        "4": {
+          "n": 22,
+          "mae": 38.45,
+          "bias": 6.0,
+          "relative_mae": 0.9712
+        },
+        "5": {
+          "n": 21,
+          "mae": 42.5,
+          "bias": 7.5,
+          "relative_mae": 1.0019
+        },
+        "6": {
+          "n": 20,
+          "mae": 43.16,
+          "bias": 9.0,
+          "relative_mae": 0.9144
+        },
+        "7": {
+          "n": 19,
+          "mae": 43.82,
+          "bias": 10.5,
+          "relative_mae": 0.9325
+        },
+        "8": {
+          "n": 18,
+          "mae": 44.48,
+          "bias": 12.0,
+          "relative_mae": 0.9676
+        },
+        "9": {
+          "n": 17,
+          "mae": 45.14,
+          "bias": 13.5,
+          "relative_mae": 0.9886
+        },
+        "10": {
+          "n": 16,
+          "mae": 45.8,
+          "bias": 16.6,
+          "relative_mae": 0.9811
+        }
+      },
+      "mean_relative_mae_h1_10": 1.0079
+    }
+  },
+  "intervals": {
+    "prophet": {
+      "method": "volatility-scaled split-conformal on rolling-origin backtest residuals (pooled over horizons, sqrt(h) growth)",
+      "nominal_coverage": 0.95,
+      "max_calibrated_horizon": 10,
+      "residuals_per_horizon": {
+        "1": 29,
+        "2": 28,
+        "3": 27,
+        "4": 26,
+        "5": 25,
+        "6": 24,
+        "7": 23,
+        "8": 22,
+        "9": 21,
+        "10": 20,
+        "11": 19,
+        "12": 18,
+        "13": 17,
+        "14": 16,
+        "15": 15,
+        "16": 14,
+        "17": 13,
+        "18": 12,
+        "19": 11,
+        "20": 10,
+        "21": 9,
+        "22": 8,
+        "23": 7,
+        "24": 6,
+        "25": 5,
+        "26": 4,
+        "27": 3,
+        "28": 2,
+        "29": 1
+      },
+      "scale_twh": 22.897,
+      "scale_window_years": 10,
+      "pooled_horizons": 10,
+      "score_quantile": 4.497,
+      "backtest_coverage": {
+        "1-3": {
+          "n": 66,
+          "coverage": 0.8939,
+          "mean_width": 203.42
+        },
+        "all": {
+          "n": 185,
+          "coverage": 0.8,
+          "mean_width": 294.68
+        },
+        "4-5": {
+          "n": 39,
+          "coverage": 0.7949,
+          "mean_width": 302.93
+        },
+        "6-10": {
+          "n": 80,
+          "coverage": 0.725,
+          "mean_width": 365.94
+        }
+      },
+      "validated_coverage": false
+    },
+    "random_forest": {
+      "method": "volatility-scaled split-conformal on rolling-origin backtest residuals (pooled over horizons, sqrt(h) growth)",
+      "nominal_coverage": 0.95,
+      "max_calibrated_horizon": 10,
+      "residuals_per_horizon": {
+        "1": 29,
+        "2": 28,
+        "3": 27,
+        "4": 26,
+        "5": 25,
+        "6": 24,
+        "7": 23,
+        "8": 22,
+        "9": 21,
+        "10": 20,
+        "11": 19,
+        "12": 18,
+        "13": 17,
+        "14": 16,
+        "15": 15,
+        "16": 14,
+        "17": 13,
+        "18": 12,
+        "19": 11,
+        "20": 10,
+        "21": 9,
+        "22": 8,
+        "23": 7,
+        "24": 6,
+        "25": 5,
+        "26": 4,
+        "27": 3,
+        "28": 2,
+        "29": 1
+      },
+      "scale_twh": 22.897,
+      "scale_window_years": 10,
+      "pooled_horizons": 10,
+      "score_quantile": 3.3228,
+      "backtest_coverage": {
+        "1-3": {
+          "n": 66,
+          "coverage": 0.8485,
+          "mean_width": 156.6
+        },
+        "all": {
+          "n": 185,
+          "coverage": 0.9405,
+          "mean_width": 234.36
+        },
+        "4-5": {
+          "n": 39,
+          "coverage": 0.9744,
+          "mean_width": 236.21
+        },
+        "6-10": {
+          "n": 80,
+          "coverage": 1.0,
+          "mean_width": 297.62
+        }
+      },
+      "validated_coverage": false
+    },
+    "persistence": {
+      "method": "volatility-scaled split-conformal on rolling-origin backtest residuals (pooled over horizons, sqrt(h) growth)",
+      "nominal_coverage": 0.95,
+      "max_calibrated_horizon": 10,
+      "residuals_per_horizon": {
+        "1": 29,
+        "2": 28,
+        "3": 27,
+        "4": 26,
+        "5": 25,
+        "6": 24,
+        "7": 23,
+        "8": 22,
+        "9": 21,
+        "10": 20,
+        "11": 19,
+        "12": 18,
+        "13": 17,
+        "14": 16,
+        "15": 15,
+        "16": 14,
+        "17": 13,
+        "18": 12,
+        "19": 11,
+        "20": 10,
+        "21": 9,
+        "22": 8,
+        "23": 7,
+        "24": 6,
+        "25": 5,
+        "26": 4,
+        "27": 3,
+        "28": 2,
+        "29": 1
+      },
+      "scale_twh": 22.897,
+      "scale_window_years": 10,
+      "pooled_horizons": 10,
+      "score_quantile": 2.6124,
+      "backtest_coverage": {
+        "1-3": {
+          "n": 66,
+          "coverage": 0.8939,
+          "mean_width": 125.2
+        },
+        "all": {
+          "n": 185,
+          "coverage": 0.9514,
+          "mean_width": 187.56
+        },
+        "4-5": {
+          "n": 39,
+          "coverage": 0.9487,
+          "mean_width": 189.08
+        },
+        "6-10": {
+          "n": 80,
+          "coverage": 1.0,
+          "mean_width": 238.26
+        }
+      },
+      "validated_coverage": false
+    },
+    "xgboost": {
+      "method": "volatility-scaled split-conformal on rolling-origin backtest residuals (pooled over horizons, sqrt(h) growth)",
+      "nominal_coverage": 0.95,
+      "max_calibrated_horizon": 10,
+      "residuals_per_horizon": {
+        "1": 29,
+        "2": 28,
+        "3": 27,
+        "4": 26,
+        "5": 25,
+        "6": 24,
+        "7": 23,
+        "8": 22,
+        "9": 21,
+        "10": 20,
+        "11": 19,
+        "12": 18,
+        "13": 17,
+        "14": 16,
+        "15": 15,
+        "16": 14,
+        "17": 13,
+        "18": 12,
+        "19": 11,
+        "20": 10,
+        "21": 9,
+        "22": 8,
+        "23": 7,
+        "24": 6,
+        "25": 5,
+        "26": 4,
+        "27": 3,
+        "28": 2,
+        "29": 1
+      },
+      "scale_twh": 22.897,
+      "scale_window_years": 10,
+      "pooled_horizons": 10,
+      "score_quantile": 3.6,
+      "backtest_coverage": {
+        "1-3": {
+          "n": 66,
+          "coverage": 0.9545,
+          "mean_width": 170.1
+        },
+        "4-5": {
+          "n": 39,
+          "coverage": 1.0,
+          "mean_width": 255.3
+        },
+        "6-10": {
+          "n": 80,
+          "coverage": 1.0,
+          "mean_width": 322.4
+        },
+        "all": {
+          "n": 185,
+          "coverage": 0.9784,
+          "mean_width": 253.9
+        }
+      },
+      "validated_coverage": false
+    }
+  },
+  "horizon_guidance": {
+    "near_term": {
+      "years": "1-3",
+      "evidence": "backtested on 23-25 forecast origins"
+    },
+    "medium_term": {
+      "years": "4-5",
+      "evidence": "backtested on 21-22 origins; overlapping windows"
+    },
+    "long_term": {
+      "years": "6-10",
+      "evidence": "weak: 16-20 heavily overlapping origins; long-term accuracy is not established"
+    },
+    "exploratory": {
+      "years": ">10",
+      "evidence": "not validated; no prediction interval; values are mechanical extrapolations, not forecasts with known accuracy"
+    }
+  },
+  "assumptions": {
+    "last_observed_year": 2025,
+    "exogenous_projection": "compound annual growth over the trailing 10 observed years, renewables share capped at 100 %; an assumption, not data",
+    "exogenous_growth_rates": {
+      "population": 0.00175,
+      "gdp": 0.00882,
+      "renewables_share_energy": 0.06856
+    },
+    "carried_forward_years": {
+      "gdp": [
+        2023,
+        2024,
+        2025
+      ],
+      "renewables_share_energy": [
+        2025
+      ]
+    },
+    "models_using_exogenous": [
+      "prophet",
+      "random_forest",
+      "xgboost"
+    ]
+  }
+}

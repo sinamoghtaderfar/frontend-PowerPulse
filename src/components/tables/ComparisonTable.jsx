@@ -1,10 +1,16 @@
 import { Box, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from "@mui/material";
 import ModelDot from "../common/ModelDot";
 import { FORECAST_UNIT, getModelDisplayName } from "../../constants/models";
+
+const roleText = (roles) =>
+  [roles?.benchmark && "Benchmark", roles?.recommended && "Recommended"].filter(Boolean).join(" · ");
 import { formatInterval, formatValue } from "../../utils/format";
 
-/** Year × model table; first column stays visible when scrolling horizontally. */
-export default function ComparisonTable({ rows, models, unit = FORECAST_UNIT }) {
+/**
+ * Year × model table; first column stays visible when scrolling horizontally.
+ * Years from `exploratoryFrom` on are labelled as exploratory.
+ */
+export default function ComparisonTable({ rows, models, unit = FORECAST_UNIT, roles = {}, exploratoryFrom = null }) {
   return (
     <TableContainer sx={{ maxHeight: 480, border: 1, borderColor: "divider", borderRadius: 1.5 }}>
       <Table stickyHeader size="small" aria-label="Forecast comparison by year and model" sx={{ minWidth: 560 }}>
@@ -17,6 +23,11 @@ export default function ComparisonTable({ rows, models, unit = FORECAST_UNIT }) 
                   <ModelDot model={model} size={8} />
                   {getModelDisplayName(model)} ({unit})
                 </Box>
+                {roleText(roles[model]) && (
+                  <Typography variant="caption" component="span" sx={{ display: "block" }}>
+                    {roleText(roles[model])}
+                  </Typography>
+                )}
               </TableCell>
             ))}
           </TableRow>
@@ -30,6 +41,11 @@ export default function ComparisonTable({ rows, models, unit = FORECAST_UNIT }) 
                 sx={{ position: "sticky", left: 0, bgcolor: "background.paper", fontWeight: 600, zIndex: 1 }}
               >
                 {row.year}
+                {exploratoryFrom !== null && row.year >= exploratoryFrom && (
+                  <Typography variant="caption" component="span" sx={{ display: "block", color: "warning.dark" }}>
+                    exploratory
+                  </Typography>
+                )}
               </TableCell>
               {models.map((model) => (
                 <TableCell key={model} align="right">

@@ -13,32 +13,68 @@ import {
 import { useMediaQuery, useTheme } from "@mui/material";
 import ChartFigure from "./ChartFigure";
 import ChartTooltip from "./ChartTooltip";
-import { AXIS_STYLE, GRID_COLOR, niceScale } from "./chartUtils";
+import { AXIS_STYLE, GRID_COLOR, chartA11yProps, niceScale } from "./chartUtils";
 import MarkerDot from "./MarkerDot";
-import { FORECAST_UNIT, TARGET_LABEL, getModelColor, getModelDisplayName } from "../../constants/models";
+import {
+  FORECAST_UNIT,
+  OBSERVED_COLOR,
+  OBSERVED_LABEL,
+  TARGET_LABEL,
+  getModelColor,
+  getModelDash,
+  getModelDisplayName,
+} from "../../constants/models";
 import { lastIntervalYear, withBand } from "../../utils/forecastTransforms";
 import { formatAxisTick, formatValue } from "../../utils/format";
+import { palette } from "../../theme/tokens";
 
 const singleRow = (row) => ({ forecast: row.forecast, lower: row.lower, upper: row.upper });
+const NO_OBSERVATIONS = [];
+const NO_ROLES = {};
 
-/** One model's forecast line with its prediction interval band. */
-function ForecastBandChart({ model, rows, unit = FORECAST_UNIT }) {
+/**
+ * One model's forecast line with its prediction interval band, preceded by
+ * the last `contextYears` observed values when `observations` are given.
+ */
+function ForecastBandChart({
+  model,
+  rows,
+  unit = FORECAST_UNIT,
+  observations = NO_OBSERVATIONS,
+  contextYears = 10,
+  roles = NO_ROLES,
+}) {
   const theme = useTheme();
   const compact = useMediaQuery(theme.breakpoints.down("sm"));
-  const data = useMemo(() => withBand(rows), [rows]);
+  const first = rows[0];
+  const last = rows.at(-1);
+  const context = useMemo(
+    () =>
+      first
+        ? observations
+            .filter((p) => p.year < first.year && p.year >= first.year - contextYears)
+            .map((p) => ({ year: p.year, observed: p.value, forecast: null, lower: null, upper: null, band: null }))
+        : [],
+    [observations, first, contextYears]
+  );
+  const data = useMemo(
+    () => [...context, ...withBand(rows).map((row) => ({ observed: null, ...row }))],
+    [context, rows]
+  );
   const scale = useMemo(
-    () => niceScale(rows.flatMap((r) => [r.forecast, r.lower, r.upper])),
-    [rows]
+    () => niceScale(data.flatMap((r) => [r.observed, r.forecast, r.lower, r.upper])),
+    [data]
   );
   const color = getModelColor(model);
   const name = getModelDisplayName(model);
   const intervalEnd = lastIntervalYear(rows);
-  const lastYear = rows.at(-1)?.year;
-  const first = rows[0];
-  const last = rows.at(-1);
+  const lastObserved = context.at(-1);
 
   const summary = first
-    ? `${name} forecast of ${TARGET_LABEL.toLowerCase()} from ${first.year} to ${last.year}: ` +
+    ? (lastObserved
+        ? `Observed ${TARGET_LABEL.toLowerCase()} in ${lastObserved.year}: ${formatValue(lastObserved.observed)} ${unit}. `
+        : "") +
+      `${name} forecast from ${first.year} to ${last.year}: ` +
       `${formatValue(first.forecast)} ${unit} in ${first.year} and ${formatValue(last.forecast)} ${unit} in ${last.year}.`
     : "No data.";
 
@@ -47,16 +83,23 @@ function ForecastBandChart({ model, rows, unit = FORECAST_UNIT }) {
       label={`${name} forecast chart`}
       summary={summary}
       height={compact ? 280 : 360}
-      caption={
+      caption={[
+        context.length ? `Dark line: observed values up to ${lastObserved.year}.` : null,
         intervalEnd === null
           ? "No prediction interval is available for this horizon."
-          : intervalEnd < lastYear
-            ? `Shaded band: prediction interval (available up to ${intervalEnd}). Later years have no calibrated interval.`
-            : "Shaded band: prediction interval."
-      }
+          : intervalEnd < last.year
+            ? `Shaded band: prediction interval (available up to ${intervalEnd}). Later years have no calibrated interval and are exploratory.`
+            : "Shaded band: prediction interval.",
+      ]
+        .filter(Boolean)
+        .join(" ")}
     >
       <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart data={data} margin={{ top: 8, right: compact ? 8 : 16, bottom: 0, left: compact ? -8 : 0 }}>
+        <ComposedChart
+          data={data}
+          margin={{ top: 8, right: compact ? 8 : 16, bottom: 0, left: compact ? -8 : 0 }}
+          {...chartA11yProps(`${name} forecast chart`)}
+        >
           <CartesianGrid stroke={GRID_COLOR} strokeDasharray="3 3" vertical={false} />
           <XAxis dataKey="year" tick={AXIS_STYLE} tickLine={false} axisLine={{ stroke: GRID_COLOR }} minTickGap={16} />
           <YAxis
@@ -75,7 +118,19 @@ function ForecastBandChart({ model, rows, unit = FORECAST_UNIT }) {
           />
           <Tooltip
             cursor={{ stroke: GRID_COLOR }}
-            content={<ChartTooltip models={[model]} unit={unit} getRow={singleRow} />}
+            content={
+              <ChartTooltip
+                models={[model]}
+                unit={unit}
+                getRow={singleRow}
+                roles={roles}
+                note={(row) =>
+                  intervalEnd !== null && row.year > intervalEnd && row.forecast !== null
+                    ? "Exploratory year: not validated, no interval"
+                    : null
+                }
+              />
+            }
           />
           <Area
             type="monotone"
@@ -87,13 +142,34 @@ function ForecastBandChart({ model, rows, unit = FORECAST_UNIT }) {
             name="Prediction interval"
             activeDot={false}
           />
-          {intervalEnd !== null && intervalEnd < lastYear && (
+          {lastObserved && (
+            <ReferenceLine
+              x={lastObserved.year}
+              stroke={palette.borderStrong}
+              strokeDasharray="4 4"
+              label={{ value: "Last observation", position: "insideTopRight", fill: palette.textMuted, fontSize: 11 }}
+            />
+          )}
+          {intervalEnd !== null && intervalEnd < last.year && (
             <ReferenceLine x={intervalEnd} stroke={GRID_COLOR} strokeDasharray="4 4" />
+          )}
+          {context.length > 0 && (
+            <Line
+              type="monotone"
+              dataKey="observed"
+              name={OBSERVED_LABEL}
+              stroke={OBSERVED_COLOR}
+              strokeWidth={2.5}
+              dot={false}
+              activeDot={{ r: 4, stroke: OBSERVED_COLOR, fill: "#fff", strokeWidth: 2 }}
+              isAnimationActive={false}
+            />
           )}
           <Line
             type="monotone"
             dataKey="forecast"
             stroke={color}
+            strokeDasharray={getModelDash(model)}
             strokeWidth={2.25}
             dot={(props) => <MarkerDot key={`${model}-${props.index}`} model={model} cx={props.cx} cy={props.cy} />}
             activeDot={{ r: 5, stroke: color, fill: "#fff", strokeWidth: 2 }}

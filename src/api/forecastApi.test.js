@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError, getAllForecasts, getHealth, validateYearsAhead } from "./forecastApi";
-import { backendResponse, healthResponse, jsonResponse } from "../test/fixtures";
+import { ApiError, getAllForecasts, getHealth, getHistory, validateYearsAhead } from "./forecastApi";
+import { backendResponse, healthResponse, historyResponse, jsonResponse } from "../test/fixtures";
 
 const pending = () =>
   vi.fn(
@@ -26,7 +26,7 @@ describe("getAllForecasts", () => {
     const data = await getAllForecasts(3);
 
     expect(fetchMock.mock.calls[0][0]).toBe("/forecast/all?years_ahead=3");
-    expect(Object.keys(data.forecasts)).toEqual(["prophet", "random_forest", "xgboost"]);
+    expect(Object.keys(data.forecasts)).toEqual(["prophet", "random_forest", "xgboost", "persistence"]);
     expect(data.forecasts.random_forest[0]).toEqual({ year: 2026, forecast: 520.9, lower: 450.9, upper: 590.9 });
     expect(data.summaries.prophet).toMatchObject({ period: "2026-2028", growthPeriods: 2, startValue: 495.5 });
     expect(data.metadata).toMatchObject({
@@ -34,7 +34,10 @@ describe("getAllForecasts", () => {
       units: { target: "electricity_generation", forecast: "TWh" },
       unavailableModels: [],
     });
-    expect(data.metadata.intervals.xgboost).toMatchObject({ nominalCoverage: 0.95, maxCalibratedHorizon: 11 });
+    expect(data.metadata.intervals.xgboost).toMatchObject({ nominalCoverage: 0.95, maxCalibratedHorizon: 10 });
+    expect(data.forecasts.persistence[0]).toMatchObject({ year: 2026, forecast: 497.44 });
+    expect(data.metadata).toMatchObject({ benchmarkModel: "persistence", recommendedModel: "persistence" });
+    expect(data.metadata.evidence.persistence.byHorizon[0]).toMatchObject({ horizon: 1, n: 25, mae: 16.18 });
   });
 
   it.each([0, -1, 2.5, 51, "abc"])("rejects invalid years_ahead %p without a request", async (value) => {
@@ -100,8 +103,8 @@ describe("getHealth", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse(healthResponse({ xgboost: false }))));
     await expect(getHealth()).resolves.toEqual({
       status: "degraded",
-      models: { prophet: true, random_forest: true, xgboost: false },
-      apiVersion: "1.1.0",
+      models: { prophet: true, random_forest: true, xgboost: false, persistence: true },
+      apiVersion: "1.3.0",
     });
   });
 
@@ -116,5 +119,27 @@ describe("validateYearsAhead", () => {
     expect(validateYearsAhead(1)).toBe(1);
     expect(validateYearsAhead("10")).toBe(10);
     expect(validateYearsAhead(50)).toBe(50);
+  });
+});
+
+describe("getHistory", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("calls /history and returns normalised observations", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(historyResponse()));
+    vi.stubGlobal("fetch", fetchMock);
+    const history = await getHistory();
+    expect(fetchMock.mock.calls[0][0]).toBe("/history");
+    expect(history.observations).toHaveLength(41);
+    expect(history.observations[0]).toEqual({ year: 1985, value: 522.534 });
+    expect(history.observations.at(-1)).toEqual({ year: 2025, value: 497.44 });
+    expect(history.metadata).toMatchObject({ unit: "TWh", imputed: false, firstYear: 1985, lastYear: 2025 });
+  });
+
+  it("maps a missing endpoint and malformed payloads to safe errors", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse({ detail: "Not Found" }, 404)));
+    await expect(getHistory()).rejects.toMatchObject({ name: "ApiError", status: 404 });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse({ rows: [] })));
+    await expect(getHistory()).rejects.toThrow(/invalid response/);
   });
 });

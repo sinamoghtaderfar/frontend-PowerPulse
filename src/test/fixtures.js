@@ -1,11 +1,18 @@
 import { vi } from "vitest";
+import metadataV13 from "./data/metadata-v1.3.json";
+import historyV13 from "./data/history-v1.3.json";
+
 /**
- * Responses shaped exactly like api-Forecast-PowerPulse v1.1.0
- * (`AllForecastsResponse`, `HealthResponse`).
+ * Responses shaped exactly like api-Forecast-PowerPulse 1.3.0
+ * (`AllForecastsResponse`, `HistoryResponse`, `HealthResponse`). Metadata and
+ * history are captured from the real API (see `data/*.json`); forecast rows
+ * are synthetic so tests can assert exact values.
  */
-const BASE = { prophet: 495.5, random_forest: 520.9, xgboost: 514.7 };
-const SLOPE = { prophet: -15, random_forest: 1.5, xgboost: -0.5 };
-const MAX_CALIBRATED = 11;
+const MODELS = { prophet: "Prophet", random_forest: "Random Forest", xgboost: "XGBoost", persistence: "Persistence" };
+const LAST_OBSERVED = historyV13.observations.at(-1).value; // 2025: 497.44 TWh
+const BASE = { prophet: 495.5, random_forest: 520.9, xgboost: 514.7, persistence: LAST_OBSERVED };
+const SLOPE = { prophet: -15, random_forest: 1.5, xgboost: -0.5, persistence: 0 };
+export const MAX_CALIBRATED = 10;
 
 function rowsFor(model, years) {
   return Array.from({ length: years }, (_, i) => {
@@ -26,7 +33,7 @@ function rowsFor(model, years) {
   });
 }
 
-function summaryFor(model, rows, name) {
+function summaryFor(rows, name) {
   const start = rows[0].forecast;
   const end = rows.at(-1).forecast;
   const periods = rows.length - 1;
@@ -42,60 +49,56 @@ function summaryFor(model, rows, name) {
   };
 }
 
-const intervalInfo = {
-  method: "rolling-origin backtest residuals (split-conformal, per horizon)",
-  nominal_coverage: 0.95,
-  max_calibrated_horizon: MAX_CALIBRATED,
-  residuals_per_horizon: { 1: 29, 2: 28 },
-};
-
-export function backendResponse(years = 10, { unavailable = [] } = {}) {
-  const names = { prophet: "Prophet", random_forest: "Random Forest", xgboost: "XGBoost" };
+export function backendResponse(years = 10, { unavailable = [], warnings = [], recommended } = {}) {
   const forecasts = {};
   const summaries = {};
-  for (const model of Object.keys(names)) {
+  for (const [model, name] of Object.entries(MODELS)) {
     const rows = unavailable.includes(model) ? [] : rowsFor(model, years);
     forecasts[model] = rows;
-    summaries[model] = rows.length ? summaryFor(model, rows, names[model]) : null;
+    summaries[model] = rows.length ? summaryFor(rows, name) : null;
   }
+  const { _comment, ...meta } = structuredClone(metadataV13);
   return {
     forecasts,
     summaries,
     metadata: {
+      ...meta,
       years_ahead: years,
-      models: Object.keys(names),
-      units: {
-        target: "electricity_generation",
-        forecast: "TWh",
-        uncertainty:
-          "empirical prediction interval targeting 95% coverage from rolling-origin backtest residuals; backtested coverage was below nominal (see README)",
-      },
+      models: Object.keys(MODELS),
       intervals: Object.fromEntries(
-        Object.keys(names).map((m) => [m, unavailable.includes(m) ? null : intervalInfo])
+        Object.keys(MODELS).map((m) => [m, unavailable.includes(m) ? null : meta.intervals[m]])
       ),
       unavailable_models: unavailable,
+      recommended_model: recommended === undefined ? meta.recommended_model : recommended,
+      warnings,
     },
   };
 }
 
+export const historyResponse = () => structuredClone(historyV13);
+
 export const healthResponse = (models = {}) => {
-  const all = { prophet: true, random_forest: true, xgboost: true, ...models };
+  const all = { prophet: true, random_forest: true, xgboost: true, persistence: true, ...models };
   const healthy = Object.values(all).every(Boolean);
-  return { status: healthy ? "healthy" : "degraded", models_loaded: healthy, models: all, api_version: "1.1.0" };
+  return { status: healthy ? "healthy" : "degraded", models_loaded: healthy, models: all, api_version: "1.3.0" };
 };
 
 export const jsonResponse = (body, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
 /**
- * fetch mock that routes `/health` and `/forecast/all` like the backend.
- * `handlers.forecast(url)` may return a Response / Promise to override.
+ * fetch mock that routes `/health`, `/history` and `/forecast/all` like the
+ * backend. `handlers.forecast(url)` / `handlers.history()` / `handlers.health()`
+ * may return a Response / Promise to override.
  */
 export function createBackendFetch(handlers = {}) {
   return vi.fn((input) => {
     const url = new URL(String(input), "http://localhost");
     if (url.pathname === "/health") {
       return Promise.resolve(handlers.health ? handlers.health() : jsonResponse(healthResponse()));
+    }
+    if (url.pathname === "/history") {
+      return Promise.resolve(handlers.history ? handlers.history() : jsonResponse(historyResponse()));
     }
     if (url.pathname === "/forecast/all") {
       if (handlers.forecast) return Promise.resolve(handlers.forecast(url));

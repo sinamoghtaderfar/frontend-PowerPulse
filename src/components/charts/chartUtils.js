@@ -1,6 +1,16 @@
 import { palette } from "../../theme/tokens";
 
 export const AXIS_STYLE = { fontSize: 12, fill: palette.textMuted };
+
+/**
+ * Props for a Recharts chart root: a labelled image (its SVG internals are
+ * not read out) that stays keyboard-focusable; Recharts' accessibility layer
+ * moves the tooltip with the arrow keys.
+ */
+export const chartA11yProps = (label) => ({
+  role: "img",
+  "aria-label": `${label}. Focus the chart and use the arrow keys to show values by year.`,
+});
 export const GRID_COLOR = palette.border;
 
 function niceStep(rawStep) {
